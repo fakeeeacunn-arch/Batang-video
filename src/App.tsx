@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Film, Heart, MessageCircle, Pause, Play, RotateCcw, SkipForward, UserPlus } from 'lucide-react';
+import { Film, Heart, Maximize, MessageCircle, Minimize, Pause, Play, RotateCcw, SkipForward, UserPlus } from 'lucide-react';
 import { AtmosphericBackdrop } from './components/AtmosphericBackdrop';
 import { Mp4ExportModal } from './components/Mp4ExportModal';
 import { NarratorMascot } from './components/NarratorMascot';
@@ -45,6 +45,7 @@ export default function App() {
   const [isPaused, setIsPaused] = useState(false);
   const [replayNotice, setReplayNotice] = useState(false);
   const [mp4ModalOpen, setMp4ModalOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [burst, setBurst] = useState<BurstRequest | null>(null);
   const [mapView, setMapView] = useState<{
     tx: number;
@@ -69,6 +70,7 @@ export default function App() {
 
   const pausableTimersRef = useRef<PausableTimer[]>([]);
   const narrationControllerRef = useRef<NarrationController | null>(null);
+  const stageRef = useRef<HTMLElement | null>(null);
 
   eraIndexRef.current = eraIndex;
   const currentEra = ERAS[eraIndex];
@@ -172,6 +174,25 @@ export default function App() {
       pausePlayback();
     }
   }, [pausePlayback, resumePlayback]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+      return;
+    }
+    const el = stageRef.current;
+    if (el && el.requestFullscreen) {
+      void el.requestFullscreen();
+    }
+  }, []);
 
   const runEraChoreography = useCallback(
     (fromIdx: number, toIdx: number, options?: { jumpToEndMoment?: boolean }) => {
@@ -483,7 +504,7 @@ export default function App() {
   }, [started, activeTargetPoint, mapView, isOpeningShout, isClosingSungkem]);
 
   return (
-    <main className="sea-backdrop relative h-full w-full overflow-hidden text-slate-50 select-none">
+    <main ref={stageRef} className="sea-backdrop relative h-full w-full overflow-hidden text-slate-50 select-none">
       {/* Top hairline progress bar */}
       <div className="pointer-events-none absolute top-0 right-0 left-0 z-30 h-[3px] bg-white/10">
         <div
@@ -646,6 +667,19 @@ export default function App() {
             >
               <Film className="h-3 w-3" />
               <span>Unduh MP4</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#ffd23f]/45 bg-[#061822]/90 px-2.5 py-1 text-[11px] font-bold whitespace-nowrap text-[#ffd23f] transition-colors duration-150 hover:border-[#ffd23f] hover:bg-[#ffd23f]/15 focus-visible:ring-2 focus-visible:ring-[#ffd23f] focus-visible:outline-none"
+            >
+              {isFullscreen ? (
+                <Minimize className="h-3 w-3" />
+              ) : (
+                <Maximize className="h-3 w-3" />
+              )}
+              <span>{isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}</span>
             </button>
           </div>
         )}

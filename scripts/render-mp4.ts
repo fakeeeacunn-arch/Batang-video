@@ -56,6 +56,7 @@ function parseArgs(argv: string[]) {
   let outPath = path.join(ROOT_DIR, ACTIVE_STORY.exportFilename);
   let eraFilter: number | null = null;
   let skipTtsApi = false;
+  let encoder: 'libx264' | 'h264_nvenc' = 'libx264';
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -75,10 +76,12 @@ function parseArgs(argv: string[]) {
       }
     } else if (arg === '--no-tts') {
       skipTtsApi = true;
+    } else if (arg === '--encoder' && argv[i + 1]) {
+      encoder = argv[++i] === 'h264_nvenc' ? 'h264_nvenc' : 'libx264';
     }
   }
 
-  return { resolution, fps, outPath, eraFilter, skipTtsApi };
+  return { resolution, fps, outPath, eraFilter, skipTtsApi, encoder };
 }
 
 function getCacheHash(text: string, styleOverride?: string): string {
@@ -575,11 +578,10 @@ async function main() {
     '-i',
     tmpWavPath,
     '-c:v',
-    'libx264',
-    '-preset',
-    'fast',
-    '-crf',
-    '20',
+    encoder,
+    ...(encoder === 'h264_nvenc'
+      ? ['-preset', 'p4', '-cq', '20']
+      : ['-preset', 'fast', '-crf', '20']),
     '-pix_fmt',
     'yuv420p',
     '-c:a',
